@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10K Ink</title>
-<meta name="description" content="Ten thousand inks, still warm from the oven.">
+<meta name="description" content="Ten thousand inks.">
 <link rel="icon" href="https://10k-ink-images.pages.dev/1.png">
 <style>
 @font-face{font-family:Pixelify;src:url(assets/PixelifySans-Medium.ttf)}
@@ -35,10 +35,10 @@ footer{margin-top:34px;font-size:12px;color:#a893d8}
 </head>
 <body>
 <h1>10K <span>INK</span></h1>
-<p>Ten thousand inks, still warm from the oven. The first 5,000 are free, two per wallet. After that, 0.0001 ETH each, up to 100 per wallet.</p>
+<p>Ten thousand inks. The first 5,000 are free, two per wallet. After that, 0.0001 ETH each, up to 100 per wallet.</p>
 <img class="main" id="nextImg" src="https://10k-ink-images.pages.dev/1.png" alt="10K Ink">
 <div class="supply"><span id="supply">–</span> / 10,000</div>
-<div class="phase" id="phase">Reading the oven…</div>
+<div class="phase" id="phase">Reading the contract…</div>
 <div class="qty"><button id="minus">−</button><output id="qty">2</output><button id="plus">+</button></div>
 <button id="mintBtn">CONNECT WALLET</button>
 <div id="status"></div>
@@ -78,7 +78,7 @@ async function refresh(){
   const out=await rpc("eth_call",[{to:C.addr,data:SEL.status+pad(account||"0x0000000000000000000000000000000000000000")},"latest"]);
   const w=i=>BigInt("0x"+out.slice(2+i*64,2+(i+1)*64));
   mintOpen=w(0)===1n;supply=Number(w(1));myFree=Number(w(5));myPaid=Number(w(6));render();
- }catch(e){$("phase").textContent="Could not read the oven. Retrying…"}
+ }catch(e){$("phase").textContent="Could not read the contract. Retrying…"}
 }
 async function connect(){
  if(!window.ethereum){$("status").textContent="No wallet found. Open this page in a wallet browser.";return}
@@ -100,7 +100,7 @@ $("mintBtn").onclick=async()=>{
   $("status").innerHTML='Baking… <a target="_blank" href="https://explorer.inkonchain.com/tx/'+hash+'">view tx</a>';
   for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,2000));
    const rc=await rpc("eth_getTransactionReceipt",[hash]);
-   if(rc){$("status").textContent=rc.status==="0x1"?"Out of the oven. Minted "+qty+".":"Transaction reverted.";break}}
+   if(rc){$("status").textContent=rc.status==="0x1"?"Minted "+qty+".":"Transaction reverted.";break}}
   refresh();
  }catch(e){$("status").textContent=e.message||"Cancelled."}
 };
