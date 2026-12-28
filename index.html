@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10K Ink</title>
+<meta name="description" content="Ten thousand inks, still warm from the oven.">
+<link rel="icon" href="https://10k-ink-images.pages.dev/1.png">
+<style>
+@font-face{font-family:Pixelify;src:url(assets/PixelifySans-Medium.ttf)}
+@font-face{font-family:Silk;src:url(assets/Silkscreen-Regular.ttf)}
+*{box-sizing:border-box;margin:0}
+body{background:#1d0f3d;color:#fff;font-family:Silk,monospace;text-align:center;padding:28px 18px 40px}
+h1{font-family:Pixelify;font-size:clamp(56px,12vw,96px);line-height:.9}
+h1 span{color:#a678ff}
+p{color:#e7dcff;line-height:1.7;margin:16px auto;max-width:520px;font-size:14px}
+img.main{width:min(420px,92vw);image-rendering:pixelated;border:4px solid #000;box-shadow:8px 8px 0 #000}
+.supply{font-family:Pixelify;font-size:40px;margin-top:22px}
+.phase{color:#ffb347;margin:8px 0 18px;font-size:13px;line-height:1.6}
+.qty{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:16px}
+.qty output{font-family:Pixelify;font-size:36px;min-width:56px}
+button{font-family:Silk;cursor:pointer;border:3px solid #000;box-shadow:4px 4px 0 #000;background:#2a1660;color:#fff;padding:10px 16px}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+#mintBtn{background:#7132f5;font-size:18px;padding:16px 34px;min-width:min(340px,92vw)}
+#mintBtn:disabled{opacity:.45}
+#status{margin-top:14px;color:#cdbcf5;font-size:13px;line-height:1.6;word-break:break-all}
+a{color:#ffb347}
+footer{margin-top:34px;font-size:12px;color:#a893d8}
+.batch{max-width:900px;margin:44px auto 0}
+.batch h2{font-family:Pixelify;font-size:36px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.grid img{width:100%;image-rendering:pixelated;border:2px solid #000;display:block}
+@media(max-width:640px){.grid{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<h1>10K <span>INK</span></h1>
+<p>Ten thousand inks, still warm from the oven. The first 5,000 are free, two per wallet. After that, 0.0001 ETH each, up to 100 per wallet.</p>
+<img class="main" id="nextImg" src="https://10k-ink-images.pages.dev/1.png" alt="10K Ink">
+<div class="supply"><span id="supply">–</span> / 10,000</div>
+<div class="phase" id="phase">Reading the oven…</div>
+<div class="qty"><button id="minus">−</button><output id="qty">2</output><button id="plus">+</button></div>
+<button id="mintBtn">CONNECT WALLET</button>
+<div id="status"></div>
+<div class="batch" id="batch" hidden>
+ <h2>THE BATCH</h2>
+ <div class="grid" id="batchGrid"></div>
+</div>
+<footer><a href="https://explorer.inkonchain.com/address/0x4E190bA1F7E8Aa1e8fC0c0442d66076428317123" target="_blank" rel="noopener">CONTRACT</a> · INK CHAIN</footer>
+<script>
+const C={addr:"0x4E190bA1F7E8Aa1e8fC0c0442d66076428317123",rpc:"https://rpc-gel.inkonchain.com",chain:"0xdef1",img:"https://10k-ink-images.pages.dev/"};
+const SEL={free:"0xa4146733",paid:"0x26c7f77c",status:"0x645b8b1b"};
+let account=null,supply=0,qty=2,myFree=0,myPaid=0,mintOpen=false,batchShown=0;
+const $=id=>document.getElementById(id);
+const pad=h=>h.replace("0x","").padStart(64,"0");
+async function rpc(m,p){const r=await fetch(C.rpc,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error)throw new Error(j.error.message);return j.result}
+const freePhase=()=>supply<5000;
+const maxQty=()=>freePhase()?Math.max(0,Math.min(2-myFree,5000-supply)):Math.max(0,Math.min(100-myPaid,10000-supply));
+function render(){
+ $("supply").textContent=supply.toLocaleString("en-US");
+ $("phase").textContent=!mintOpen?"Mint is closed.":freePhase()
+  ?"FREE · "+(5000-supply).toLocaleString("en-US")+" left"+(account?" · you minted "+myFree+" / 2":"")
+  :"PAID · "+(10000-supply).toLocaleString("en-US")+" left"+(account?" · you minted "+myPaid+" / 100":"");
+ const mq=maxQty();qty=Math.max(mq?1:0,Math.min(qty||1,mq||1));$("qty").textContent=qty;
+ const b=$("mintBtn");
+ b.textContent=!account?"CONNECT WALLET":(!mintOpen||supply>=10000)?"SOLD OUT":!mq?"LIMIT REACHED"
+  :freePhase()?"MINT "+qty+" FREE":"MINT "+qty+" · "+(qty*0.0001).toFixed(4).replace(/0+$/,"").replace(/\.$/,"")+" ETH";
+ b.disabled=!!account&&(!mintOpen||!mq);
+ $("nextImg").src=C.img+Math.min(supply+1,10000)+".png";
+ $("batch").hidden=!supply;
+ const show=Math.min(supply,300);
+ while(batchShown<show){batchShown++;const im=document.createElement("img");
+  im.loading="lazy";im.src=C.img+batchShown+".png";im.alt="10K Ink #"+batchShown;im.title="#"+batchShown;
+  $("batchGrid").appendChild(im)}
+}
+async function refresh(){
+ try{
+  const out=await rpc("eth_call",[{to:C.addr,data:SEL.status+pad(account||"0x0000000000000000000000000000000000000000")},"latest"]);
+  const w=i=>BigInt("0x"+out.slice(2+i*64,2+(i+1)*64));
+  mintOpen=w(0)===1n;supply=Number(w(1));myFree=Number(w(5));myPaid=Number(w(6));render();
+ }catch(e){$("phase").textContent="Could not read the oven. Retrying…"}
+}
+async function connect(){
+ if(!window.ethereum){$("status").textContent="No wallet found. Open this page in a wallet browser.";return}
+ account=(await ethereum.request({method:"eth_requestAccounts"}))[0];
+ try{await ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:C.chain}]})}
+ catch(e){if(e.code===4902)await ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:C.chain,chainName:"Ink",nativeCurrency:{name:"Ether",symbol:"ETH",decimals:18},rpcUrls:[C.rpc],blockExplorerUrls:["https://explorer.inkonchain.com"]}]})}
+ refresh();
+}
+$("minus").onclick=()=>{qty=Math.max(1,qty-1);render()};
+$("plus").onclick=()=>{qty=Math.min(maxQty()||1,qty+1);render()};
+$("mintBtn").onclick=async()=>{
+ if(!account)return connect().catch(e=>$("status").textContent=e.message);
+ const free=freePhase();
+ $("status").textContent="Confirm in your wallet…";
+ try{
+  const hash=await ethereum.request({method:"eth_sendTransaction",params:[{from:account,to:C.addr,
+   data:(free?SEL.free:SEL.paid)+pad(qty.toString(16)),
+   value:free?"0x0":"0x"+(BigInt(qty)*100000000000000n).toString(16)}]});
+  $("status").innerHTML='Baking… <a target="_blank" href="https://explorer.inkonchain.com/tx/'+hash+'">view tx</a>';
+  for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,2000));
+   const rc=await rpc("eth_getTransactionReceipt",[hash]);
+   if(rc){$("status").textContent=rc.status==="0x1"?"Out of the oven. Minted "+qty+".":"Transaction reverted.";break}}
+  refresh();
+ }catch(e){$("status").textContent=e.message||"Cancelled."}
+};
+refresh();setInterval(refresh,4000);
+</script>
+</body>
+</html>
